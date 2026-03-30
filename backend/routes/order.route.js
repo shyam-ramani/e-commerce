@@ -5,6 +5,7 @@ import {
     allOrders,
     userOrders,
     updateOrderStatus,
+    verifyStripePayment,
 } from "../controllers/order.controller.js";
 import authUser from "../middleware/auth.js";
 import adminAuth from "../middleware/adminAuth.js";
@@ -23,6 +24,7 @@ orderRouter.put("/updateorderstatus/:id", adminAuth, updateOrderStatus);
 
 // Get User Orders
 orderRouter.get("/userorders", authUser, userOrders);
+orderRouter.post("/verifyStripePayment",authUser,verifyStripePayment);
 
 
 export default orderRouter;

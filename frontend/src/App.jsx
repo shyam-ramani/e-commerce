@@ -10,6 +10,9 @@ import Collection from './pages/Collection'
 import Navbar from './components/Navbar'
 import Logout from './pages/Logout'
 import Footer from './components/Footer'
+import Verify from './pages/Verify.jsx'
+import { useContext } from 'react'
+import { ShopContext } from './context/Shop.context.jsx'
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Orders from './pages/Orders'
@@ -32,6 +35,7 @@ function App() {
           <Route path="/collection" element={<Collection />} />
           <Route path="/logout" element={<Logout />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/verify" element={<Verify />} />
         </Routes>
       </div>
 
