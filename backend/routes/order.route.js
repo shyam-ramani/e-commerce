@@ -24,7 +24,7 @@ orderRouter.put("/updateorderstatus/:id", adminAuth, updateOrderStatus);
 
 // Get User Orders
 orderRouter.get("/userorders", authUser, userOrders);
-orderRouter.post("/verifyStripePayment",authUser,verifyStripePayment);
+orderRouter.post("/verifystripe",authUser,verifyStripePayment);
 
 
 export default orderRouter;

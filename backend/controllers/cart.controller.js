@@ -7,39 +7,44 @@ const addToCart = async (req, res) => {
     const { productId, quantity = 1, size } = req.body;
     const userId = req.user.id;
 
-    if (!size) {
-      return res.status(400).json({ success: false, message: "Size is required" });
+    if (!productId || !size) {
+      return res.status(400).json({
+        success: false,
+        message: "ProductId and size are required",
+      });
     }
 
-    const userData = await userModel.findById(userId);
-    if (!userData) {
+    const user = await userModel.findById(userId);
+    if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    const productData = await productModel.findById(productId);
-    if (!productData) {
+    const product = await productModel.findById(productId);
+    if (!product) {
       return res.status(404).json({ success: false, message: "Product not found" });
     }
 
-    // Convert Map to plain object for safe manipulation
-    let cartData = Object.fromEntries(userData.cartData || new Map());
+    let cartData = user.cartData || {};
 
     if (!cartData[productId]) cartData[productId] = {};
     if (!cartData[productId][size]) cartData[productId][size] = 0;
+
     cartData[productId][size] += quantity;
 
-    await userModel.findByIdAndUpdate(userId, { $set: { cartData } });
+    await userModel.findByIdAndUpdate(userId, { cartData });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Product added to cart successfully",
+      message: "Product added to cart",
       cart: cartData,
     });
+
   } catch (error) {
-    console.log("addToCart ERROR:", error.message);
-    res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.log("addToCart ERROR:", error);
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
+
 
 // UPDATE CART
 const updateCart = async (req, res) => {
@@ -50,21 +55,21 @@ const updateCart = async (req, res) => {
     if (!productId || !size || quantity === undefined) {
       return res.status(400).json({
         success: false,
-        message: "productId, size, and quantity are required",
+        message: "productId, size and quantity required",
       });
     }
 
-    const userData = await userModel.findById(userId);
-    if (!userData) {
+    const user = await userModel.findById(userId);
+    if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    // Convert Map to plain object for safe manipulation
-    let cartData = Object.fromEntries(userData.cartData || new Map());
+    let cartData = user.cartData || {};
 
     if (quantity <= 0) {
-      if (cartData[productId]) {
+      if (cartData[productId] && cartData[productId][size]) {
         delete cartData[productId][size];
+
         if (Object.keys(cartData[productId]).length === 0) {
           delete cartData[productId];
         }
@@ -74,36 +79,39 @@ const updateCart = async (req, res) => {
       cartData[productId][size] = quantity;
     }
 
-    await userModel.findByIdAndUpdate(userId, { $set: { cartData } });
+    await userModel.findByIdAndUpdate(userId, { cartData });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Cart updated successfully",
+      message: "Cart updated",
       cart: cartData,
     });
+
   } catch (error) {
-    console.log("updateCart ERROR:", error.message);
-    res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.log("updateCart ERROR:", error);
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
+
 
 // GET USER CART
 const getUserCart = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const userData = await userModel.findById(userId);
-    if (!userData) {
+    const user = await userModel.findById(userId);
+    if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    // Convert Map to plain object before sending to frontend
-    const cart = Object.fromEntries(userData.cartData || new Map());
+    return res.status(200).json({
+      success: true,
+      cart: user.cartData || {},
+    });
 
-    res.status(200).json({ success: true, cart });
   } catch (error) {
-    console.log("getUserCart ERROR:", error.message);
-    res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.log("getUserCart ERROR:", error);
+    return res.status(500).json({ success: false, message: error.message });
   }
 };
 

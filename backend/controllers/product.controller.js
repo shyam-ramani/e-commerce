@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { productModel } from "../models/product.model.js";
-
+import fs from "fs";
 
 // ADD PRODUCT
 
@@ -14,64 +14,77 @@ const addProduct = async (req, res) => {
       category,
       subCategory,
       bestseller,
-      sizes
+      sizes,
     } = req.body;
 
-    // 🔥 FIX: parse sizes
+    console.log("FILES:", req.files);
+
+    // ✅ SAFE SIZE PARSE
     let parsedSizes = [];
     if (sizes) {
-      parsedSizes = JSON.parse(sizes);
+      try {
+        parsedSizes =
+          typeof sizes === "string" ? JSON.parse(sizes) : sizes;
+      } catch (err) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid sizes format",
+        });
+      }
     }
 
+    // ✅ IMAGE CHECK
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Images are required"
+        message: "Images are required",
       });
     }
 
-    // upload images
+    // ✅ UPLOAD IMAGES
     const imageUrls = [];
 
     for (let file of req.files) {
-      const result = await cloudinary.uploader.upload(file.path, {
-        resource_type: "auto",
-      });
+      const result = await cloudinary.uploader.upload(file.path);
       imageUrls.push(result.secure_url);
+
+      // ✅ SAFE DELETE
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
     }
 
-    // create variants
+    // ✅ CREATE VARIANTS
     const variants = parsedSizes.map((size) => ({
       size,
       images: imageUrls,
-      stock: 10
+      stock: 10,
     }));
 
-    // create product
+    // ✅ CREATE PRODUCT
     const product = await productModel.create({
       name,
       description,
-      price: Number(price),
+      price: Number(price) || 0,
       category,
       subCategory,
       bestseller,
       date: Date.now(),
-
       image: imageUrls,
-      variants
+      variants,
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Product Added Successfully",
-      product
+      product,
     });
 
   } catch (error) {
     console.log("Add Product Error:", error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: "Internal Server Error"
+      message: error.message,
     });
   }
 };

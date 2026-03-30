@@ -1,53 +1,42 @@
-import React, { useEffect, useContext } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ShopContext } from "../context/Shop.context.jsx";
+import { useNavigate } from "react-router-dom";
+
 
 const Verify = () => {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  const { backendUrl, token, setCartItems } = useContext(ShopContext);
+  const [params] = useSearchParams();
+const navigate = useNavigate();
+  const success = params.get("success");
+  const orderId = params.get("orderId");
 
   useEffect(() => {
-    const success = searchParams.get("success");
-    const orderId = searchParams.get("orderId");
-
     const verifyPayment = async () => {
       try {
-        const res = await axios.post(
-          `${backendUrl}/api/order/verifyStripePayment`,
-          {
-            orderId,
-            success,
-          },
+       const response = await axios.post(
+          `${import.meta.env.VITE_BACKEND_URL}/api/order/verifystripe`,
+          { success, orderId },
           {
             headers: {
-              Authorization: `Bearer ${token}`,
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
             },
           }
         );
-
-        if (res.data.success) {
-          setCartItems({});
+        if (response.data.success) {
           navigate("/orders");
-        } else {
-          navigate("/cart");
+        }else{
+          console.log("Payment verification failed:", response.data.message);
         }
+
       } catch (error) {
-        console.log(error);
-        navigate("/");
+        console.log("verify error:", error.message);
       }
     };
 
-    if (orderId) verifyPayment();
+    verifyPayment();
   }, []);
 
-  return (
-    <div className="flex justify-center items-center h-screen text-xl">
-      Verifying Payment...
-    </div>
-  );
+  return <div>Verifying payment...</div>;
 };
 
 export default Verify;

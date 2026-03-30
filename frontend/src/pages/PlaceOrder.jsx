@@ -29,74 +29,110 @@ const PlaceOrder = () => {
   const getProductById = (id) =>
     products.find((product) => product._id === id);
 
-  const handlePlaceOrder = async (e) => {
-    e.preventDefault();
-    try {
-      let orderItems = [];
+ const handlePlaceOrder = async (e) => {
+  e.preventDefault();
 
-      for (let item in cartItems) {
-        for (const size in cartItems[item]) {
-          if (cartItems[item][size] > 0) {
-            const product = getProductById(item);
+  try {
+    let orderItems = [];
 
-            if (product) {
-              orderItems.push({
-                productId: product._id,
-                name: product.name,
-                price: product.price,
-                size: size,
-                category: product.category,
-                quantity: cartItems[item][size],
-                image: product.image[0], // optional
-              });
-            }
+    for (let item in cartItems) {
+      for (const size in cartItems[item]) {
+        if (cartItems[item][size] > 0) {
+          const product = getProductById(item);
+
+          if (product) {
+            orderItems.push({
+              productId: product._id,
+              name: product.name,
+              price: Number(product.price), // ✅ FIX
+              size: size,
+              category: product.category,
+              quantity: cartItems[item][size],
+              image: product.image[0],
+            });
           }
         }
       }
-
-      // ✅ REAL DATA (not schema)
-      const orderData = {
-        items: orderItems,
-        amount: getCartAmount() + delivery_fee,
-        address: formData.address,
-        paymentMethod,
-        ...formData,
-      };
-      switch (paymentMethod) {
-        case "razorpay":
-          const response = await axios.post(`${backendUrl}/api/order/placeorderrazorpay`, orderData, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
-          if (response.data.success) {
-            setCartItems({});
-            navigate("/orders");
-          } else {
-            toast.error("Order failed: " + response.data.message);
-          }
-          break;
-        case "stripe":
-          const stripeResponse = await axios.post(`${backendUrl}/api/order/placeorderstripe`, orderData, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
-          if (stripeResponse.data.success) {
-            const { sessionUrl } = stripeResponse.data;
-            window.location.replace(sessionUrl);
-          } else {
-            toast.error("Order failed: " + stripeResponse.data.message);
-          }
-          break;
-        default:
-          const codResponse = await axios.post(`${backendUrl}/api/order/placeorderrazorpay`, orderData, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
-          if (codResponse.data.success) {
-            setCartItems({});
-            navigate("/orders");
-          } else {
-            toast.error("Order failed: " + codResponse.data.message);
-          }
-          break;
-      }
-    }
-    catch (error) {
-      console.log(error);
     }
 
+    const orderData = {
+      items: orderItems,
+      amount: getCartAmount() + delivery_fee,
+      address: formData.address,
+      paymentMethod,
+      ...formData,
+    };
+
+    switch (paymentMethod) {
+
+      // ================= RAZORPAY =================
+      case "razorpay":
+        const res = await axios.post(
+          `${backendUrl}/api/order/placeorderrazorpay`,
+          orderData
+        );
+
+        if (res.data.success) {
+          const options = {
+            key: res.data.key,
+            amount: res.data.amount,
+            currency: "INR",
+            name: "Your Store",
+            order_id: res.data.razorpayOrderId,
+
+            handler: async function (response) {
+              await axios.post(`${backendUrl}/api/order/verifyRazorpay`, {
+                ...response,
+                orderId: res.data.orderId,
+              });
+
+              setCartItems({});
+              navigate("/orders");
+            },
+          };
+
+          const rzp = new window.Razorpay(options);
+          rzp.open();
+        } else {
+          toast.error(res.data.message);
+        }
+        break;
+
+      // ================= STRIPE =================
+      case "stripe":
+        const stripeResponse = await axios.post(
+          `${backendUrl}/api/order/placeorderstripe`,
+          orderData
+        );
+
+        if (stripeResponse.data.success) {
+          window.location.replace(stripeResponse.data.sessionUrl);
+        } else {
+          toast.error(stripeResponse.data.message);
+        }
+        break;
+
+      // ================= COD =================
+      default:
+        const codResponse = await axios.post(
+          `${backendUrl}/api/order/placeorder`, // ✅ FIXED
+          orderData
+        );
+
+        if (codResponse.data.success) {
+          setCartItems({});
+          navigate("/orders");
+        } else {
+          toast.error(codResponse.data.message);
+        }
+        break;
+    }
+
+  } catch (error) {
+    console.log(error);
+    toast.error(error.response?.data?.message || "Something went wrong"); // ✅ FIX
   }
+};
   return (
     <form onSubmit={handlePlaceOrder} className="min-h-screen bg-gray-50 py-20 px-6">
       <div className="max-w-7xl mx-auto grid lg:grid-cols-3 gap-12">
@@ -165,7 +201,7 @@ const PlaceOrder = () => {
           </div>
 
           <button
-            onClick={handlePlaceOrder}
+            type="submit"
             className="w-full mt-6 bg-black text-white py-3 rounded-xl"
           >
             Place Order

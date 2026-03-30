@@ -13,7 +13,8 @@ import "react-toastify/dist/ReactToastify.css";
 
 // Backend URL
 export const backendUrl =
-  import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+  import.meta.env.VITE_BACKEND_URL;
+
 
 const App = () => {
   const [token, setToken] = useState(localStorage.getItem("adminToken") || "");

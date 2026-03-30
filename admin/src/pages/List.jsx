@@ -73,7 +73,7 @@ const List = ({ token }) => {
 
           <img
             className="w-12 h-12 object-cover rounded"
-            src={item.variants?.[0]?.image}
+           src={item.variants?.[0]?.images?.[0]}
             alt={item.name}
           />
 

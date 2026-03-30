@@ -3,7 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 const Orders = ({ token }) => {
-  const backendUrl = "http://localhost:5000";
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
   const [orders, setOrders] = useState([]);
 
   const fetchOrder = async () => {
@@ -173,6 +173,7 @@ const Orders = ({ token }) => {
                 <option value="shipped">Shipped</option>
                 <option value="delivered">Delivered</option>
                 <option value="cancelled">Cancelled</option>
+                <option value="paid">Paid</option>
               </select>
             </div>
           </div>

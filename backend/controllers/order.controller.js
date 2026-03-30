@@ -13,8 +13,8 @@ const razorpay = new Razorpay({
 
 // --- Constants ---
 const DELIVERY_FEE = 10; // adjust as needed
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
-const currency = process.env.CURRENCY || "usd";
+const FRONTEND_URL = process.env.FRONTEND_URL;
+const currency = "usd";
 // ─────────────────────────────────────────────
 // @route   POST /api/order/placeorder
 // @desc    Place order using Cash on Delivery
@@ -61,7 +61,7 @@ const placeOrderStripe = async (req, res) => {
     try {
         const { items, amount, address } = req.body;
         const userId = req.user.id;
-        const {origin} = req.headers;
+        const { origin } = req.headers;
 
         // Save order with payment pending
         const newOrder = new orderModel({
@@ -77,16 +77,24 @@ const placeOrderStripe = async (req, res) => {
 
         await newOrder.save();
 
-        const lineItems = items.map((item) => ({
-            price_data: {
-                currency: currency || "usd",
-                product_data: {
-                    name: item.productId?.name || `Product (${item.productId})`,
+        const lineItems = items.map((item) => {
+            const price = Number(item.price);
+
+            if (price === undefined || isNaN(price)) {
+                throw new Error("Invalid price in items");
+            }
+
+            return {
+                price_data: {
+                    currency: "usd",
+                    product_data: {
+                        name: item.name || "Product",
+                    },
+                    unit_amount: Math.round(price * 100), // ✅ FIXED
                 },
-                unit_amount: Math.round((item.price || amount / items.length) * 100),
-            },
-            quantity: item.quantity,
-        }));
+                quantity: item.quantity || 1,
+            };
+        });
 
         // Add delivery fee as a separate line item
         lineItems.push({
@@ -114,34 +122,34 @@ const placeOrderStripe = async (req, res) => {
     }
 };
 const verifyStripePayment = async (req, res) => {
-  const { orderId, success } = req.body;
-  const userId = req.user.id;
+    const { orderId, success } = req.body;
+    const userId = req.user.id;
 
-  try {
-    const order = await orderModel.findById(orderId);
+    try {
+        const order = await orderModel.findById(orderId);
 
-    if (!order) {
-      return res.status(404).json({ success: false });
+        if (!order) {
+            return res.status(404).json({ success: false });
+        }
+
+        if (success === "true") {
+            order.status = "paid";
+            order.paymentId = "stripe_paid";
+            await order.save();
+
+            await userModel.findByIdAndUpdate(userId, { cartData: {} });
+
+            return res.json({ success: true });
+        } else {
+            order.status = "payment_failed";
+            await order.save();
+
+            return res.json({ success: false });
+        }
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ success: false });
     }
-
-    if (success === "true") {
-      order.status = "paid";
-      order.paymentId = "stripe_paid";
-      await order.save();
-
-      await userModel.findByIdAndUpdate(userId, { cartData: {} });
-
-      return res.json({ success: true });
-    } else {
-      order.status = "payment_failed";
-      await order.save();
-
-      return res.json({ success: false });
-    }
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ success: false });
-  }
 };
 
 // ─────────────────────────────────────────────
@@ -150,80 +158,80 @@ const verifyStripePayment = async (req, res) => {
 // @access  Private (authUser)
 // ─────────────────────────────────────────────
 
- const placeOrderRazorpay = async (req, res) => {
-  try {
-    const { items, amount, address, name, email, phone } = req.body;
+const placeOrderRazorpay = async (req, res) => {
+    try {
+        const { items, amount, address, name, email, phone } = req.body;
 
-    // ✅ Save order (guest)
-    const newOrder = new orderModel({
-      items,
-      amount,
-      address,
-      name,
-      email,
-      phone,
-      isGuest: true,
-      status: "pending",
-      paymentMethod: "Razorpay",
-    });
+        // ✅ Save order (guest)
+        const newOrder = new orderModel({
+            items,
+            amount,
+            address,
+            name,
+            email,
+            phone,
+            isGuest: true,
+            status: "pending",
+            paymentMethod: "Razorpay",
+        });
 
-    await newOrder.save();
+        await newOrder.save();
 
-    // ✅ Create Razorpay order
-    const razorpayOrder = await razorpay.orders.create({
-      amount: amount * 100,
-      currency: "INR",
-      receipt: newOrder._id.toString(),
-    });
+        // ✅ Create Razorpay order
+        const razorpayOrder = await razorpay.orders.create({
+            amount: amount * 100,
+            currency: "INR",
+            receipt: newOrder._id.toString(),
+        });
 
-    res.json({
-      success: true,
-      orderId: newOrder._id,
-      razorpayOrderId: razorpayOrder.id,
-      amount: razorpayOrder.amount,
-      key: process.env.RAZORPAY_KEY_ID,
-    });
+        res.json({
+            success: true,
+            orderId: newOrder._id,
+            razorpayOrderId: razorpayOrder.id,
+            amount: razorpayOrder.amount,
+            key: process.env.RAZORPAY_KEY_ID,
+        });
 
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
 };
 
 export const verifyRazorpay = async (req, res) => {
-  try {
-    const {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      orderId,
-    } = req.body;
+    try {
+        const {
+            razorpay_order_id,
+            razorpay_payment_id,
+            razorpay_signature,
+            orderId,
+        } = req.body;
 
-    const body = razorpay_order_id + "|" + razorpay_payment_id;
+        const body = razorpay_order_id + "|" + razorpay_payment_id;
 
-    const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(body.toString())
-      .digest("hex");
+        const expectedSignature = crypto
+            .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+            .update(body.toString())
+            .digest("hex");
 
-    if (expectedSignature === razorpay_signature) {
-      // ✅ Payment verified → update order
-      const order = await orderModel.findByIdAndUpdate(
-        orderId,
-        {
-          paymentId: razorpay_payment_id,
-          status: "paid",
-        },
-        { new: true }
-      );
+        if (expectedSignature === razorpay_signature) {
+            // ✅ Payment verified → update order
+            const order = await orderModel.findByIdAndUpdate(
+                orderId,
+                {
+                    paymentId: razorpay_payment_id,
+                    status: "paid",
+                },
+                { new: true }
+            );
 
-      return res.json({ success: true, order });
-    } else {
-      return res.json({ success: false, message: "Invalid signature" });
+            return res.json({ success: true, order });
+        } else {
+            return res.json({ success: false, message: "Invalid signature" });
+        }
+
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
     }
-
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
 };
 
 // ─────────────────────────────────────────────
@@ -279,6 +287,7 @@ const updateOrderStatus = async (req, res) => {
 
         const validStatuses = [
             "pending",
+            "paid",
             "processing",
             "shipped",
             "delivered",

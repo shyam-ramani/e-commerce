@@ -37,7 +37,7 @@ const Add = ({ token }) => {
       formData.append("price", data.price);
       formData.append("category", data.category);
       formData.append("subCategory", data.subCategory);
-      formData.append("bestseller", data.bestseller);
+      formData.append("bestseller", JSON.stringify(data.bestseller));
       formData.append("sizes", JSON.stringify(data.sizes));
 
       // append images

@@ -38,7 +38,7 @@ const Orders = () => {
     handlerGetOrders(); // first load
 
     const interval = setInterval(() => {
-      handlerGetOrders(); // auto update every 5 sec
+      handlerGetOrders(); 
     }, 5000);
 
     return () => clearInterval(interval);
@@ -54,7 +54,7 @@ const Orders = () => {
     });
   };
 
-  const steps = ["pending", "processing", "shipped", "delivered"];
+  const steps = ["pending", "paid", "processing", "shipped", "delivered"];
 
   return (
     <div className="min-h-screen bg-[#f8f8f8] py-20 px-6">
@@ -106,14 +106,16 @@ const Orders = () => {
                 <span
                   className={`px-3 py-1 text-sm rounded-full font-medium ${
                     order.status === "pending"
-                      ? "bg-yellow-50 text-yellow-600"
-                      : order.status === "processing"
-                      ? "bg-blue-50 text-blue-600"
-                      : order.status === "shipped"
-                      ? "bg-purple-50 text-purple-600"
-                      : order.status === "delivered"
-                      ? "bg-green-50 text-green-600"
-                      : "bg-gray-100 text-gray-600"
+  ? "bg-yellow-50 text-yellow-600"
+  : order.status === "paid"
+  ? "bg-green-50 text-green-600"
+  : order.status === "processing"
+  ? "bg-blue-50 text-blue-600"
+  : order.status === "shipped"
+  ? "bg-purple-50 text-purple-600"
+  : order.status === "delivered"
+  ? "bg-green-100 text-green-700"
+  : "bg-gray-100 text-gray-600"
                   }`}
                 >
                   {order.status}

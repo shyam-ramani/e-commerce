@@ -1,21 +1,36 @@
 import jwt from "jsonwebtoken";
 
 const adminAuth = (req, res, next) => {
+  try {
     const token = req.header("Authorization")?.replace("Bearer ", "");
 
     if (!token) {
-        return res.status(401).json({ message: "No token, authorization denied" });
+      return res.status(401).json({
+        success: false,
+        message: "No token, authorization denied",
+      });
     }
 
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        req.user = decoded; 
-
-        next();
-    } catch (err) {
-        return res.status(401).json({ message: "Token is not valid" });
+    // ✅ IMPORTANT CHECK
+    if (decoded.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Admin only",
+      });
     }
+
+    req.user = decoded;
+
+    next();
+
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid token",
+    });
+  }
 };
 
 export default adminAuth;

@@ -5,8 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 export const ShopContext = React.createContext();
 
-const backendUrl =
-  import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 const ShopContextProvider = ({ children }) => {
   const currency = "$";
@@ -52,12 +51,17 @@ const ShopContextProvider = ({ children }) => {
   // FETCH CART
   const fetchCart = async () => {
     try {
-      const res = await axios.get(backendUrl + "/api/cart/mycart");
+      const res = await axios.get(backendUrl + "/api/cart/mycart", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
       if (res.data.success) {
         setCartItems(res.data.cart || {});
       }
     } catch (error) {
-      console.log(error);
+      console.log(error.response?.data || error.message);
     }
   };
 
@@ -90,11 +94,19 @@ const ShopContextProvider = ({ children }) => {
     });
 
     try {
-      await axios.post(backendUrl + "/api/cart/add", {
-        productId: itemId,
-        size,
-        quantity: 1,
-      });
+      await axios.post(
+        backendUrl + "/api/cart/add",
+        {
+          productId: itemId,
+          size,
+          quantity: 1,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
     } catch (error) {
       console.log(error);
       toast.error("Failed to add item");
@@ -134,6 +146,10 @@ const ShopContextProvider = ({ children }) => {
         productId: itemId,
         size,
         quantity: newQuantity,
+      }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
     } catch (error) {
       console.log("Update error:", error.response?.data);

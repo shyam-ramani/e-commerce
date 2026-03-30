@@ -15,7 +15,7 @@ const Login = () => {
       e.preventDefault();
       if (currentState === "Sign Up") {
         const response = await axios.post(
-          `${backendUrl}/api/users/signup`,
+          `${backendUrl}/api/user/signup`,
           { name, email, password }
         );
         if (response.data.success) {
@@ -30,7 +30,7 @@ const Login = () => {
 
       } else {
         const response = await axios.post(
-          `${backendUrl}/api/users/login`,
+          `${backendUrl}/api/user/login`,
           { email, password }
         );
         if (response.data.success) {
