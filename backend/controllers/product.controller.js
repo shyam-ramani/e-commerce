@@ -1,26 +1,10 @@
 import { v2 as cloudinary } from "cloudinary";
 import { productModel } from "../models/product.model.js";
-import streamifier from "streamifier";
+import fs from "fs";
 
-// 🔥 buffer → cloudinary helper
-const uploadFromBuffer = (buffer) => {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { resource_type: "image" },
-      (error, result) => {
-        if (error) {
-          console.log("Cloudinary Error:", error);
-          reject(error);
-        } else {
-          resolve(result);
-        }
-      }
-    );
-    streamifier.createReadStream(buffer).pipe(stream);
-  });
-};
+// ADD PRODUCT
 
-// ✅ ADD PRODUCT
+
 const addProduct = async (req, res) => {
   try {
     const {
@@ -35,7 +19,7 @@ const addProduct = async (req, res) => {
 
     console.log("FILES:", req.files);
 
-    // ✅ Parse sizes safely
+    // ✅ SAFE SIZE PARSE
     let parsedSizes = [];
     if (sizes) {
       try {
@@ -49,13 +33,7 @@ const addProduct = async (req, res) => {
       }
     }
 
-    // ✅ Parse bestseller (IMPORTANT FIX)
-    const parsedBestseller =
-      typeof bestseller === "string"
-        ? JSON.parse(bestseller)
-        : bestseller;
-
-    // ✅ Image check
+    // ✅ IMAGE CHECK
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({
         success: false,
@@ -63,36 +41,34 @@ const addProduct = async (req, res) => {
       });
     }
 
-    // ✅ Upload images (FIXED)
+    // ✅ UPLOAD IMAGES
     const imageUrls = [];
 
     for (let file of req.files) {
-      if (!file.buffer) {
-        return res.status(400).json({
-          success: false,
-          message: "File buffer missing",
-        });
-      }
-
-      const result = await uploadFromBuffer(file.buffer);
+      const result = await cloudinary.uploader.upload(file.path);
       imageUrls.push(result.secure_url);
+
+      // ✅ SAFE DELETE
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
     }
 
-    // ✅ Create variants
+    // ✅ CREATE VARIANTS
     const variants = parsedSizes.map((size) => ({
       size,
       images: imageUrls,
       stock: 10,
     }));
 
-    // ✅ Save product
+    // ✅ CREATE PRODUCT
     const product = await productModel.create({
       name,
       description,
       price: Number(price) || 0,
       category,
       subCategory,
-      bestseller: parsedBestseller,
+      bestseller,
       date: Date.now(),
       image: imageUrls,
       variants,
@@ -112,7 +88,6 @@ const addProduct = async (req, res) => {
     });
   }
 };
-
 // LIST PRODUCTS
 const listProducts = async (req, res) => {
   try {
@@ -128,6 +103,8 @@ const listProducts = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
+
 
 // REMOVE PRODUCT
 const removeProduct = async (req, res) => {
@@ -146,6 +123,8 @@ const removeProduct = async (req, res) => {
   }
 };
 
+
+
 // SINGLE PRODUCT
 const singleProduct = async (req, res) => {
   try {
@@ -163,6 +142,8 @@ const singleProduct = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
+
 
 // UPDATE PRODUCT
 const updateProduct = async (req, res) => {
@@ -185,6 +166,7 @@ const updateProduct = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
 
 export {
   addProduct,
