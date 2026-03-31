@@ -6,22 +6,23 @@ import { ShopContext } from '../context/Shop.context.jsx'
 const ProductItem = ({ id, image, name, price }) => {
   const { currency } = useContext(ShopContext);
   const imageUrl = Array.isArray(image) ? image[0] : image; // ✅ FIX
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
   return (
     <Link
       to={`/product/${id}`}
       className="group bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
     >
       {/* Image */}
-    
+
       <div className="aspect-[5/5] overflow-hidden">
-      <img
-  src={
-    imageUrl?.startsWith("http")
-      ? imageUrl
-      : `http://localhost:5000/${imageUrl}`
-  }
-  alt={name}
-/>
+        <img
+          src={
+            imageUrl?.startsWith("http")
+              ? imageUrl
+              : `${backendUrl}/${imageUrl}`
+          }
+          alt={name}
+        />
       </div>
 
       {/* Info */}
