@@ -17,13 +17,8 @@ connectCloudinary();
 
 // Middlewares
 app.use(cors({
-  origin: [
-    "http://localhost:3001",  // ✅ your current frontend
-    "http://localhost:3000",  // optional fallback
-    "http://localhost:5000"
-  ],
-  credentials: true,
-  allowedHeaders: ["Content-Type", "Authorization"]
+  origin: true, 
+  credentials: true
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
