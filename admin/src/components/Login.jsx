@@ -14,7 +14,7 @@ const Login = ({ setToken }) => {
     try {
 
       const response = await axios.post(
-        `${backendUrl}/api/users/adminlogin`,
+        `${backendUrl}/api/user/adminlogin`,
         { email, password }
       );
 
