@@ -18,8 +18,8 @@ connectCloudinary();
 // Middlewares
 const allowedOrigins = [
   "http://localhost:3000",
-  "http://localhost:3001", // ✅ ADD THIS
-  "https://ecommercefrontend-sandy.vercel.app"
+  "http://localhost:3001", 
+  "https://e-commerce-lemon-two-96.vercel.app/"
 ];
 
 app.use(cors({
