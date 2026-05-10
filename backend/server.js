@@ -19,7 +19,7 @@ connectCloudinary();
 const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001", 
-  "https://e-commerce-lemon-two-96.vercel.app/"
+  "https://e-commerce-lemon-two-96.vercel.app"
 ];
 
 app.use(cors({
