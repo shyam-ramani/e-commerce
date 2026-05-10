@@ -53,7 +53,6 @@ const Add = ({ token }) => {
           },
         }
       );
-
       if (response.data.success) {
 
         toast.success(response.data.message);
