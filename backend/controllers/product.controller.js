@@ -1,10 +1,24 @@
 import { v2 as cloudinary } from "cloudinary";
 import { productModel } from "../models/product.model.js";
-import fs from "fs";
+import streamifier from "streamifier";
+import "dotenv/config";
+
+// ✅ BUFFER UPLOAD FUNCTION
+const uploadFromBuffer = (fileBuffer) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: "products" },
+      (error, result) => {
+        if (result) resolve(result);
+        else reject(error);
+      }
+    );
+
+    streamifier.createReadStream(fileBuffer).pipe(stream);
+  });
+};
 
 // ADD PRODUCT
-
-
 const addProduct = async (req, res) => {
   try {
     const {
@@ -41,17 +55,12 @@ const addProduct = async (req, res) => {
       });
     }
 
-    // ✅ UPLOAD IMAGES
+    // ✅ UPLOAD IMAGES (FIXED HERE)
     const imageUrls = [];
 
     for (let file of req.files) {
-      const result = await cloudinary.uploader.upload(file.path);
+      const result = await uploadFromBuffer(file.buffer); // ✅ FIX
       imageUrls.push(result.secure_url);
-
-      // ✅ SAFE DELETE
-      if (fs.existsSync(file.path)) {
-        fs.unlinkSync(file.path);
-      }
     }
 
     // ✅ CREATE VARIANTS
@@ -88,6 +97,7 @@ const addProduct = async (req, res) => {
     });
   }
 };
+
 // LIST PRODUCTS
 const listProducts = async (req, res) => {
   try {
@@ -103,8 +113,6 @@ const listProducts = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
-
-
 
 // REMOVE PRODUCT
 const removeProduct = async (req, res) => {
@@ -123,8 +131,6 @@ const removeProduct = async (req, res) => {
   }
 };
 
-
-
 // SINGLE PRODUCT
 const singleProduct = async (req, res) => {
   try {
@@ -142,8 +148,6 @@ const singleProduct = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
-
-
 
 // UPDATE PRODUCT
 const updateProduct = async (req, res) => {
@@ -166,7 +170,6 @@ const updateProduct = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
-
 
 export {
   addProduct,

@@ -8,8 +8,8 @@ const productRouter = express.Router();
 // Add Product
 productRouter.post(
   "/add",
-  adminAuth,
   upload.array("images", 5), // 👈 upload 5 images
+  adminAuth,
   addProduct
 );
 
